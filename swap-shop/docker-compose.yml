@@ -1,0 +1,40 @@
+services:
+  swapshop-api:
+    build: ./services/swapshop-api
+    ports:
+      - "8001:8000"
+    networks:
+      - swapnet
+
+  receiver-notificaciones:
+    build: ./services/receiver-notificaciones
+    ports:
+      - "8002:8000"
+    networks:
+      - swapnet
+
+  poller-despachos:
+    build: ./services/poller-despachos
+    environment:
+      - SWAPSHOP_API_URL=http://swapshop-api:8000
+      - WEBHOOK_RECEIVER_URL=http://receiver-notificaciones:8000/webhooks/order-ready
+      - POLL_INTERVAL_SECONDS=5
+    depends_on:
+      - swapshop-api
+      - receiver-notificaciones
+    networks:
+      - swapnet
+
+  swapshop-frontend:
+    build: ./services/swap-shop-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - swapshop-api
+      - receiver-notificaciones
+    networks:
+      - swapnet
+
+networks:
+  swapnet:
+    driver: bridge
